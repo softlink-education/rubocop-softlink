@@ -13,7 +13,6 @@ module RubocopRunner
       merge:
         - Exclude
     AllCops:
-      NewCops: disable
       TargetRubyVersion: 3.4
   YAML
 

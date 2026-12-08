@@ -17,3 +17,8 @@ RSpec/ExampleLength:
 RSpec/DescribeClass:
   Exclude:
     - spec/config/**/*
+
+# The gem is plain Ruby, not a Rails app: Rails cops would "correct" it into ActiveSupport calls
+# (Array#pluck and friends) that it never loads.
+Rails:
+  Enabled: false

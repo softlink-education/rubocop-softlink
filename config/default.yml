@@ -42,3 +42,13 @@ Softlink/StrongParametersInController:
   VersionAdded: "0.1"
   Include:
     - app/controllers/**/*_controller.rb
+
+Softlink/ReaderChain:
+  Description: "A chain of more than Max bare readers reaches through other objects (Law of Demeter)."
+  Enabled: true
+  VersionAdded: "0.1"
+  Max: 2
+  AllowedMethods: []
+  Exclude:
+    - spec/**/*
+    - test/**/*

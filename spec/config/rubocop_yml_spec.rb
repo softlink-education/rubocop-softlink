@@ -164,39 +164,7 @@ RSpec.describe "rubocop.yml", :isolated_environment do
       expect(offenses_for("Metrics/MethodLength", "app/models/hashy.rb")).to be_empty
     end
 
-    it "is not flagged by Layout/RedundantLineBreak" do
-      expect(offenses_for("Layout/RedundantLineBreak", "app/models/hashy.rb")).to be_empty
-    end
-
-    # KNOWN CONFLICT, deliberately left as configured (see README and the hand-off report):
-    # RedundantLineBreak does not touch a bare returned Hash literal (the case above), but it DOES flag a
-    # Hash assigned to a variable and a call whose keyword arguments are split one per line, even though both
-    # fit within the 120-column LineLength.
-    it "is not flagged when assigned to a variable or passed as keyword arguments" do
-      pending "Layout/RedundantLineBreak flags these; the cop is left as configured, awaiting a decision"
-      write_project("app/models/assigned.rb" => <<~RUBY)
-        class Assigned
-          def payload
-            result = {
-              name: "x",
-              kind: "y"
-            }
-            result
-          end
-
-          def build
-            Thing.new(
-              name: "x",
-              kind: "y"
-            )
-          end
-        end
-      RUBY
-
-      expect(offenses_for("Layout/RedundantLineBreak", "app/models/assigned.rb")).to be_empty
-    end
-
-    it "does flag a plain method that is too long and a call split over lines needlessly (the cops are live)" do
+    it "does flag a plain method that is too long (the cop is live)" do
       write_project("app/models/live.rb" => <<~RUBY)
         class Live
           def long
@@ -205,17 +173,42 @@ RSpec.describe "rubocop.yml", :isolated_environment do
             c = 3
             d = 4
             e = 5
-            f = 6
-            call_it(
-              a, b
-            )
+            [a, b, c, d, e]
           end
         end
       RUBY
 
-      cops = run_rubocop("Metrics/MethodLength", "Layout/RedundantLineBreak").map { |o| o["cop_name"] }
+      expect(offenses_for("Metrics/MethodLength", "app/models/live.rb").size).to eq(1)
+    end
+  end
 
-      expect(cops).to contain_exactly("Metrics/MethodLength", "Layout/RedundantLineBreak")
+  # Wrapping is a judgement left to the author (grouping related options reads better than one long line),
+  # so Layout/RedundantLineBreak stays off. What is enforced is how a wrapped call is indented.
+  describe "wrapped arguments" do
+    before do
+      write_project("app/models/wrapped.rb" => <<~RUBY)
+        class Wrapped < ApplicationRecord
+          enum :status, STATUSES.index_by(&:itself),
+            validate: true, scopes: false,
+            prefix: :status
+
+          has_many :items, -> { order(:position) }, class_name: "Item", inverse_of: :wrapped,
+                                                    dependent: nil
+        end
+      RUBY
+    end
+
+    it "accepts a fixed two-space indent and flags arguments aligned under the first one" do
+      lines = offenses_for("Layout/ArgumentAlignment", "app/models/wrapped.rb").map { |o| o["location"]["line"] }
+
+      expect(lines).to eq([7])
+    end
+
+    # `--only` would force the cop on, so read the resolved configuration instead.
+    it "leaves Layout/RedundantLineBreak off, so a call that fits on one line may still be wrapped" do
+      config = RuboCop::ConfigStore.new.for_dir(".")
+
+      expect(config.for_cop("Layout/RedundantLineBreak")["Enabled"]).to be(false)
     end
   end
 
@@ -233,6 +226,13 @@ RSpec.describe "rubocop.yml", :isolated_environment do
       run_rubocop("Softlink/Strftime", "Rails/Date", "Performance/Count", "RSpec/DescribeClass")
 
       expect(rubocop_stderr).not_to match(/warning|obsolete|unsupported|unrecognized|not found/i)
+    end
+
+    it "enables new cops, so RuboCop prints no 'not configured' notice" do
+      write_project("app/models/ok.rb" => "x = 1\n")
+      run_rubocop("Softlink/Strftime")
+
+      expect(rubocop_stderr).not_to match(/not configured/i)
     end
   end
 end

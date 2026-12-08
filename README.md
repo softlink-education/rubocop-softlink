@@ -29,8 +29,7 @@ The gem lints itself through the same `rubocop.yml` projects inherit.
 4. `bundle install`, then `bundle exec rubocop`. Anything the project still needs to differ on goes below the
    `inherit_gem` block as ordinary overrides.
 
-`NewCops` is deliberately not set: RuboCop will print its "new cops are not configured" notice, and projects decide
-for themselves what to do about it.
+`NewCops` is enabled: each RuboCop upgrade switches its new cops on, so expect an upgrade to surface a few offences.
 
 ## Requirements
 
@@ -43,22 +42,28 @@ relies on. Older versions would accept that configuration and silently never fir
 
 `rubocop.yml` enables the four plugins and sets: line length 120; class and module length 100; method length 5
 (a multi-line hash counts as one line); at most 4 parameters, keywords included; no inline `rubocop:disable`
-comments; `Layout/RedundantLineBreak`; double quotes everywhere; `Rails/I18nLocaleTexts`; `Style/ConditionalAssignment`
+comments; wrapped arguments indented a fixed two spaces (`Layout/ArgumentAlignment: with_fixed_indentation`); double
+quotes everywhere; `Rails/I18nLocaleTexts`; `Style/ConditionalAssignment`
 with `assign_inside_condition`; and a `Layout/ClassStructure` order (inclusion, constants, associations, validations,
 scopes, callbacks, attribute macros, delegates, class methods, initializer, public, protected, private).
 
 `Style/ConditionalAssignment` exists to stop `a = if x ... end` with a hanging `end`. Extract a method with guard
 clauses, or use a one-line ternary (`a = flag ? x : y`, which is left alone).
 
-### Known conflict, left as configured
+### Wrapping is the author's call
 
-`Layout/RedundantLineBreak` does not flag a method that returns a multi-line Hash literal, but it does flag a hash
-assigned to a variable (`result = {` ...) and a call whose keyword arguments are split one per line
-(`Thing.new(` ...), when the single-line form fits in 120 columns. A pending spec records this.
+Prefer a single line, but a long call may be wrapped where grouping related options reads better. No cop decides
+that, so `Layout/RedundantLineBreak` stays off. What is enforced is the indent of a wrapped call:
+
+```ruby
+enum :suggestion_status, SUGGESTION_STATUSES.index_by(&:itself),
+  validate: true, scopes: false,
+  prefix: :suggestion
+```
 
 ## The cops
 
-All seven are enabled by default under the `Softlink/` namespace. None autocorrects.
+All eight are enabled by default under the `Softlink/` namespace. None autocorrects.
 
 | Cop | What it flags, and why |
 | --- | --- |
@@ -69,6 +74,7 @@ All seven are enabled by default under the `Softlink/` namespace. None autocorre
 | `Softlink/BelongsToWithoutIndex` | A `belongs_to` whose foreign key (`foreign_key:` honoured) has no index in `db/schema.rb` starting with that column. Polymorphic associations are checked as `[fk, type]`: an index leading with the fk counts, and so does one whose first two columns are the fk and the type in either order (what `t.references ..., polymorphic: true` generates). Silent when the table or column is not in the schema (STI subclasses, custom `table_name`, non-Active Record classes) or an expression index mentions the column. |
 | `Softlink/WithoutTenantReason` | `ActsAsTenant.without_tenant` (block or not) without a comment on the line directly above or at the end of the same line. Runs only when the project's `Gemfile.lock` contains `acts_as_tenant`. |
 | `Softlink/StrongParametersInController` | `params.permit`, `params.require`, `.permit` on a params chain, and `params.expect` with a hash or array argument. `params.expect(:id)` is allowed. Writable attributes belong in the Pundit policy's `permitted_attributes`. Runs only when the project's `Gemfile.lock` contains `pundit`. |
+| `Softlink/ReaderChain` | More than `Max` (default 2) bare readers off one object, such as `order.supplier.contact.email`: the caller reaches through objects it should not know (the Law of Demeter). Add a method or a `delegate` closer to the data. A reader is a call with a receiver, no arguments and no block, so query and Enumerable chains are not counted, nor are core Ruby, Rails, Pathname and money methods. Chains starting from a constant or `self` are not flagged. Specs are excluded. A project adds its own harmless hops (a client facade such as `corp.oliver`) to `AllowedMethods`. |
 
 `BelongsToWithoutIndex` reads `db/schema.rb`. **Projects that use `db/structure.sql` get no checking**: the cop is silent
 when there is no `schema.rb`.
