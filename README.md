@@ -1,0 +1,95 @@
+# rubocop-softlink
+
+One RuboCop configuration that every Softlink Education Rails project inherits, plus the custom `Softlink/*` cops.
+The gem lints itself through the same `rubocop.yml` projects inherit.
+
+## Adopting it in a project
+
+1. Add the gem to the `Gemfile`, pinned to a release tag:
+
+   ```ruby
+   gem "rubocop-softlink", github: "softlink-education/rubocop-softlink", tag: "v0.1.0", require: false
+   ```
+
+2. Remove the project's own `rubocop*` Gemfile lines (`rubocop`, `rubocop-rails`, `rubocop-performance`,
+   `rubocop-rspec`): this gem depends on all of them.
+
+3. In `.rubocop.yml`, remove the project's own `plugins:` block and inherit instead:
+
+   ```yaml
+   inherit_gem:
+     rubocop-softlink: rubocop.yml
+   inherit_mode:
+     merge:
+       - Exclude
+   ```
+
+   `inherit_mode: merge: [Exclude]` makes a project's `Exclude` lists add to the shared ones instead of replacing them.
+
+4. `bundle install`, then `bundle exec rubocop`. Anything the project still needs to differ on goes below the
+   `inherit_gem` block as ordinary overrides.
+
+`NewCops` is deliberately not set: RuboCop will print its "new cops are not configured" notice, and projects decide
+for themselves what to do about it.
+
+## Requirements
+
+RuboCop 1.89 or newer (`rubocop-rails` 2.30, `rubocop-performance` 1.24, `rubocop-rspec` 3.5 are the first versions
+with plugin support), Ruby 3.3 or newer. The 1.89 floor is set by `Layout/ClassStructure`: from 1.89 it classifies
+`private_class_method def` and wrapped class bodies, which the `private_class_methods` entry of the expected order
+relies on. Older versions would accept that configuration and silently never fire.
+
+## House settings
+
+`rubocop.yml` enables the four plugins and sets: line length 120; class and module length 100; method length 5
+(a multi-line hash counts as one line); at most 4 parameters, keywords included; no inline `rubocop:disable`
+comments; `Layout/RedundantLineBreak`; double quotes everywhere; `Rails/I18nLocaleTexts`; `Style/ConditionalAssignment`
+with `assign_inside_condition`; and a `Layout/ClassStructure` order (inclusion, constants, associations, validations,
+scopes, callbacks, attribute macros, delegates, class methods, initializer, public, protected, private).
+
+`Style/ConditionalAssignment` exists to stop `a = if x ... end` with a hanging `end`. Extract a method with guard
+clauses, or use a one-line ternary (`a = flag ? x : y`, which is left alone).
+
+### Known conflict, left as configured
+
+`Layout/RedundantLineBreak` does not flag a method that returns a multi-line Hash literal, but it does flag a hash
+assigned to a variable (`result = {` ...) and a call whose keyword arguments are split one per line
+(`Thing.new(` ...), when the single-line form fits in 120 columns. A pending spec records this.
+
+## The cops
+
+All seven are enabled by default under the `Softlink/` namespace. None autocorrects.
+
+| Cop | What it flags, and why |
+| --- | --- |
+| `Softlink/RestfulActions` | A public instance method in a controller other than `index show new create edit update destroy`. A custom action is a resource not yet named: extract a controller. Private and protected methods (a section, `private :name`, `private def`) and concerns are ignored. |
+| `Softlink/BeforeActionSetter` | `before_action :foo` (also `prepend_`/`append_`) where `foo` is defined in the same class and only assigns an instance variable (`@x = ...` / `@x ||= ...`). Use a memoized private reader. Guards (calls, raise, render, redirect, head, authorize, several statements) are not flagged. |
+| `Softlink/ErrorsAddLiteral` | `errors.add(attr, "string")`, an interpolated string, or `message: "literal"`. User-facing text belongs in the locale files; a Symbol, `I18n.t`, `t` or a variable is fine. |
+| `Softlink/Strftime` | Any `.strftime` (and `&.strftime`). Use `I18n.l` for dates a person reads. A machine format (filename, wire format) belongs in the project's `Exclude` for this cop. |
+| `Softlink/BelongsToWithoutIndex` | A `belongs_to` whose foreign key (`foreign_key:` honoured) has no index in `db/schema.rb` starting with that column. Polymorphic associations are checked as `[fk, type]`: an index leading with the fk counts, and so does one whose first two columns are the fk and the type in either order (what `t.references ..., polymorphic: true` generates). Silent when the table or column is not in the schema (STI subclasses, custom `table_name`, non-Active Record classes) or an expression index mentions the column. |
+| `Softlink/WithoutTenantReason` | `ActsAsTenant.without_tenant` (block or not) without a comment on the line directly above or at the end of the same line. Runs only when the project's `Gemfile.lock` contains `acts_as_tenant`. |
+| `Softlink/StrongParametersInController` | `params.permit`, `params.require`, `.permit` on a params chain, and `params.expect` with a hash or array argument. `params.expect(:id)` is allowed. Writable attributes belong in the Pundit policy's `permitted_attributes`. Runs only when the project's `Gemfile.lock` contains `pundit`. |
+
+`BelongsToWithoutIndex` reads `db/schema.rb`. **Projects that use `db/structure.sql` get no checking**: the cop is silent
+when there is no `schema.rb`.
+
+The two gated cops use `requires_gem`, which reads the target project's `Gemfile.lock`, not this gem's.
+
+## Development
+
+```sh
+bundle install
+bundle exec rspec
+bundle exec rubocop
+```
+
+The specs run real RuboCop through the gem's `rubocop.yml` for everything that is configuration rather than cop logic.
+Specs that touch `db/schema.rb` reset `RuboCop::Rails::SchemaLoader`, which memoises at module level.
+
+## Releasing
+
+Releases are git tags; there is no gem push.
+
+1. Update `CHANGELOG.md` and `lib/rubocop/softlink/version.rb`.
+2. Merge to `main`, then `git tag v0.2.0 && git push origin v0.2.0`.
+3. Projects move to the new release by changing `tag:` in their `Gemfile` and running `bundle update rubocop-softlink`.

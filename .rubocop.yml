@@ -1,0 +1,19 @@
+# The gem lints itself through the same file projects inherit.
+inherit_from: rubocop.yml
+
+AllCops:
+  TargetRubyVersion: 3.3
+
+# The gem name fixes this file name: `require "rubocop-softlink"` is what `plugins:` loads.
+Naming/FileName:
+  Exclude:
+    - lib/rubocop-softlink.rb
+
+# Cop specs hold their source in heredocs; count each heredoc as one line.
+RSpec/ExampleLength:
+  CountAsOne: ["heredoc"]
+
+# The config specs describe the shared rubocop.yml, which is not a class.
+RSpec/DescribeClass:
+  Exclude:
+    - spec/config/**/*

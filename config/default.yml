@@ -1,0 +1,44 @@
+Softlink/RestfulActions:
+  Description: "Controllers only expose the seven RESTful actions; a custom action is a resource not yet named."
+  Enabled: true
+  VersionAdded: "0.1"
+  Include:
+    - app/controllers/**/*_controller.rb
+  Exclude:
+    - app/controllers/concerns/**/*
+
+Softlink/BeforeActionSetter:
+  Description: "A before_action that only assigns an instance variable should be a memoized private reader."
+  Enabled: true
+  VersionAdded: "0.1"
+  Include:
+    - app/controllers/**/*_controller.rb
+
+Softlink/ErrorsAddLiteral:
+  Description: "Pass a Symbol or an I18n lookup to errors.add, never a string literal."
+  Enabled: true
+  VersionAdded: "0.1"
+
+Softlink/Strftime:
+  Description: "Use I18n.l for dates a person reads; machine formats belong in a project Exclude."
+  Enabled: true
+  VersionAdded: "0.1"
+
+Softlink/BelongsToWithoutIndex:
+  Description: "A belongs_to foreign key needs an index in db/schema.rb that leads with that column."
+  Enabled: true
+  VersionAdded: "0.1"
+  Include:
+    - app/models/**/*.rb
+
+Softlink/WithoutTenantReason:
+  Description: "ActsAsTenant.without_tenant needs a comment on the line above or at the end of the same line."
+  Enabled: true
+  VersionAdded: "0.1"
+
+Softlink/StrongParametersInController:
+  Description: "Writable attributes belong in the Pundit policy's permitted_attributes, not in the controller."
+  Enabled: true
+  VersionAdded: "0.1"
+  Include:
+    - app/controllers/**/*_controller.rb
