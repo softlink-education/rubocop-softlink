@@ -86,7 +86,7 @@ module RuboCop
         end
 
         def expression_mentions?(index, column)
-          index.expression.to_s.include?(column)
+          index.expression.to_s.match?(/\b#{Regexp.escape(column)}\b/)
         end
       end
     end

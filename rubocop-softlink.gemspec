@@ -12,6 +12,8 @@ Gem::Specification.new do |spec|
   spec.license = "Nonstandard"
   spec.required_ruby_version = ">= 3.3"
 
+  # Releases are git tags, never a gem push: block an accidental push to the public index.
+  spec.metadata["allowed_push_host"] = "https://rubygems.invalid"
   spec.metadata["rubygems_mfa_required"] = "true"
   spec.metadata["default_lint_roller_plugin"] = "RuboCop::Softlink::Plugin"
   spec.metadata["homepage_uri"] = spec.homepage

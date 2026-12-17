@@ -7,6 +7,9 @@ module RuboCop
       # `.permit(...)` anywhere on a `params` chain, and `params.expect(...)` when any argument is a hash or
       # an array (for example `params.expect(order: [:name])`).
       #
+      # Also flags the calls that bypass strong parameters altogether: `permit!`, `to_unsafe_h` and
+      # `to_unsafe_hash` on a `params` chain.
+      #
       # A single-symbol `params.expect(:id)` is allowed, because reading a route segment is not permitting
       # attributes. A chain such as `params.require(:order).permit(:name)` is reported once, on `permit`.
       #
@@ -18,13 +21,18 @@ module RuboCop
       #   # bad
       #   params.require(:order).permit(:name)
       #   params.expect(order: [:name])
+      #   params.permit!
+      #   params.to_unsafe_h
       #
       #   # good
       #   params.expect(:id)
       #   permitted_attributes(order)
       class StrongParametersInController < Base
         MSG = "Writable attributes belong in the Pundit policy's `permitted_attributes`, not in the controller."
-        RESTRICT_ON_SEND = %i[permit require expect].freeze
+        UNSAFE_MSG = "`%<method>s` bypasses strong parameters. " \
+                     "Writable attributes belong in the Pundit policy's `permitted_attributes`."
+        UNSAFE_METHODS = %i[permit! to_unsafe_h to_unsafe_hash].freeze
+        RESTRICT_ON_SEND = [:permit, :require, :expect, *UNSAFE_METHODS].freeze
 
         requires_gem "pundit"
 
@@ -36,14 +44,21 @@ module RuboCop
         def on_send(node)
           return unless node.receiver && offensive?(node)
 
-          add_offense(node.loc.selector)
+          add_offense(node.loc.selector, message: message_for(node))
         end
         alias on_csend on_send
 
         private
 
+        def message_for(node)
+          return MSG unless UNSAFE_METHODS.include?(node.method_name)
+
+          format(UNSAFE_MSG, method: node.method_name)
+        end
+
         def offensive?(node)
           receiver = node.receiver
+          return params_chain?(receiver) if UNSAFE_METHODS.include?(node.method_name)
           return params_chain?(receiver) if node.method?(:permit)
           return false unless params?(receiver)
 
@@ -51,7 +66,7 @@ module RuboCop
         end
 
         def permitted_next?(node)
-          node.parent&.send_type? && node.parent.receiver.equal?(node) && node.parent.method?(:permit)
+          node.parent&.send_type? && node.parent.receiver.equal?(node) && %i[permit permit!].include?(node.parent.method_name)
         end
 
         def structured_arguments?(node)

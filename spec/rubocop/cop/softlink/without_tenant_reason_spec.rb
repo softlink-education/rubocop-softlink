@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 RSpec.describe RuboCop::Cop::Softlink::WithoutTenantReason, :config do
-  let(:message) do
-    "`ActsAsTenant.without_tenant` needs a comment on the line above or at the end of the line " \
-      "saying why tenant scoping is bypassed."
+  def message_for(call)
+    "`#{call}` needs a comment on the line above or at the end of the line " \
+      "saying why tenant scoping is bypassed (at least 10 characters, not a placeholder)."
   end
+
+  let(:message) { message_for("ActsAsTenant.without_tenant") }
 
   context "when acts_as_tenant is in the target Gemfile.lock" do
     let(:gem_versions) { { "acts_as_tenant" => "2.3.4" } }
@@ -70,6 +72,50 @@ RSpec.describe RuboCop::Cop::Softlink::WithoutTenantReason, :config do
         #
         ActsAsTenant.without_tenant { Account.count }
         ^^^^^^^^^^^^^^^^^^^^^^^^^^^ #{message}
+      RUBY
+    end
+
+    it "does not accept a placeholder or a too-short comment" do
+      expect_offense(<<~RUBY)
+        # TODO
+        ActsAsTenant.without_tenant { Account.count }
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^ #{message}
+        # TODO: explain this later
+        ActsAsTenant.without_tenant { Account.count }
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^ #{message}
+        ActsAsTenant.without_tenant { Account.count } # because
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^ #{message}
+        ActsAsTenant.without_tenant { Account.count } # rubocop:disable Style/Foo
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^ #{message}
+      RUBY
+    end
+
+    it "fires on ActsAsTenant.current_tenant = nil" do
+      expect_offense(<<~RUBY)
+        ActsAsTenant.current_tenant = nil
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ #{message_for("ActsAsTenant.current_tenant = nil")}
+      RUBY
+    end
+
+    it "fires on ActsAsTenant.with_tenant(nil)" do
+      expect_offense(<<~RUBY)
+        ActsAsTenant.with_tenant(nil) { Account.count }
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ #{message_for("ActsAsTenant.with_tenant(nil)")}
+      RUBY
+    end
+
+    it "accepts the other bypasses when a reason is given" do
+      expect_no_offenses(<<~RUBY)
+        # Cleanup job runs outside any request.
+        ActsAsTenant.current_tenant = nil
+        ActsAsTenant.with_tenant(nil) { Account.count } # platform-wide report
+      RUBY
+    end
+
+    it "ignores setting or switching to a real tenant" do
+      expect_no_offenses(<<~RUBY)
+        ActsAsTenant.current_tenant = account
+        ActsAsTenant.with_tenant(account) { Account.count }
       RUBY
     end
 

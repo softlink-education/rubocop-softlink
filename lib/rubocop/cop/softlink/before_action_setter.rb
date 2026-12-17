@@ -13,6 +13,12 @@ module RuboCop
       # (it calls something, raises, renders, redirects, has several statements), or when the assigned
       # expression authorizes, raises, renders, redirects or responds with `head`.
       #
+      # When converting a setter to a lazy reader, confirm that authorization still runs on every action: a
+      # `before_action` that loads a scoped record (`current_user.orders.find(params[:id])`,
+      # `policy_scope(Order).find(...)`) also acts as an implicit access check, because it raises
+      # `RecordNotFound` before the action runs, and a reader that the action never calls drops that check.
+      # Add an explicit `authorize` (or a guard filter) in the action or a guard `before_action`.
+      #
       # @example
       #   # bad
       #   before_action :set_post

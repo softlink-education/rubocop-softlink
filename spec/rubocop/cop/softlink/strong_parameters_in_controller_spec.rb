@@ -3,8 +3,40 @@
 RSpec.describe RuboCop::Cop::Softlink::StrongParametersInController, :config do
   let(:message) { "Writable attributes belong in the Pundit policy's `permitted_attributes`, not in the controller." }
 
+  def unsafe_message(method)
+    "`#{method}` bypasses strong parameters. " \
+      "Writable attributes belong in the Pundit policy's `permitted_attributes`."
+  end
+
   context "when pundit is in the target Gemfile.lock" do
     let(:gem_versions) { { "pundit" => "2.5.2" } }
+
+    it "flags params.permit!" do
+      expect_offense(<<~RUBY)
+        params.permit!
+               ^^^^^^^ #{unsafe_message("permit!")}
+        params.require(:order).permit!
+                               ^^^^^^^ #{unsafe_message("permit!")}
+      RUBY
+    end
+
+    it "flags params.to_unsafe_h" do
+      expect_offense(<<~RUBY)
+        params.to_unsafe_h
+               ^^^^^^^^^^^ #{unsafe_message("to_unsafe_h")}
+      RUBY
+    end
+
+    it "flags params.to_unsafe_hash" do
+      expect_offense(<<~RUBY)
+        params[:order].to_unsafe_hash
+                       ^^^^^^^^^^^^^^ #{unsafe_message("to_unsafe_hash")}
+      RUBY
+    end
+
+    it "ignores the unsafe methods on something that is not params" do
+      expect_no_offenses("order_params.to_unsafe_h")
+    end
 
     it "flags params.permit" do
       expect_offense(<<~RUBY)

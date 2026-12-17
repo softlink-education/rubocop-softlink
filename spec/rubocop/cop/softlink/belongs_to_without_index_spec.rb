@@ -28,6 +28,11 @@ RSpec.describe RuboCop::Cop::Softlink::BelongsToWithoutIndex, :config, :isolated
           t.index ["target_type", "target_id"], name: "i_target"
           t.index "lower(lowered_id)", name: "i_expression"
         end
+        create_table "tags", force: :cascade do |t|
+          t.integer "owner_id"
+          t.integer "foreign_owner_id"
+          t.index "lower(foreign_owner_id)", name: "i_foreign_expression"
+        end
         add_index "comments", ["post_id"], name: "i_post"
       RUBY
     end
@@ -112,6 +117,15 @@ RSpec.describe RuboCop::Cop::Softlink::BelongsToWithoutIndex, :config, :isolated
       expect_no_offenses(<<~RUBY)
         class Comment < ApplicationRecord
           belongs_to :lowered
+        end
+      RUBY
+    end
+
+    it "does not let an expression index on a longer column name hide a missing index" do
+      expect_offense(<<~RUBY)
+        class Tag < ApplicationRecord
+          belongs_to :owner
+          ^^^^^^^^^^^^^^^^^ #{message("owner", "tags", "owner_id")}
         end
       RUBY
     end
