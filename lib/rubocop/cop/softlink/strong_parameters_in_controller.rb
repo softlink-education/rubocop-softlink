@@ -66,7 +66,8 @@ module RuboCop
         end
 
         def permitted_next?(node)
-          node.parent&.send_type? && node.parent.receiver.equal?(node) && %i[permit permit!].include?(node.parent.method_name)
+          parent = node.parent
+          parent&.send_type? && parent.receiver.equal?(node) && %i[permit permit!].include?(parent.method_name)
         end
 
         def structured_arguments?(node)
