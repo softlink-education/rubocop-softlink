@@ -1,0 +1,5 @@
+# Changes here run as code on every adopting developer machine and CI runner.
+/lib/ @softlink-education/security
+/config/ @softlink-education/security
+/rubocop.yml @softlink-education/security
+/.github/ @softlink-education/security

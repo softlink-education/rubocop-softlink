@@ -32,9 +32,10 @@ Softlink/BelongsToWithoutIndex:
     - app/models/**/*.rb
 
 Softlink/WithoutTenantReason:
-  Description: "ActsAsTenant.without_tenant needs a comment on the line above or at the end of the same line."
+  Description: "Turning tenant scoping off needs a comment on the line above or at the end of the same line."
   Enabled: true
   VersionAdded: "0.1"
+  MinReasonLength: 10
 
 Softlink/StrongParametersInController:
   Description: "Writable attributes belong in the Pundit policy's permitted_attributes, not in the controller."
