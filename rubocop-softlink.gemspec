@@ -22,9 +22,10 @@ Gem::Specification.new do |spec|
   spec.files = Dir["lib/**/*", "config/**/*", "rubocop.yml", "README.md", "CHANGELOG.md"]
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "lint_roller", ">= 1.1"
-  spec.add_dependency "rubocop", ">= 1.89"
-  spec.add_dependency "rubocop-performance", ">= 1.24"
-  spec.add_dependency "rubocop-rails", ">= 2.30"
-  spec.add_dependency "rubocop-rspec", ">= 3.5"
+  # Pessimistic bounds (SSEC-231): a new major of any of these needs a gem release, not a consumer `bundle update`.
+  spec.add_dependency "lint_roller", "~> 1.1"
+  spec.add_dependency "rubocop", "~> 1.89"
+  spec.add_dependency "rubocop-performance", "~> 1.24"
+  spec.add_dependency "rubocop-rails", "~> 2.30"
+  spec.add_dependency "rubocop-rspec", "~> 3.5"
 end

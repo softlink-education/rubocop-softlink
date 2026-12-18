@@ -38,6 +38,16 @@ with plugin support), Ruby 3.3 or newer. The 1.89 floor is set by `Layout/ClassS
 `private_class_method def` and wrapped class bodies, which the `private_class_methods` entry of the expected order
 relies on. Older versions would accept that configuration and silently never fire.
 
+### Dependency bounds
+
+The five dependencies use pessimistic constraints (`rubocop ~> 1.89`, `rubocop-rails ~> 2.30`,
+`rubocop-performance ~> 1.24`, `rubocop-rspec ~> 3.5`, `lint_roller ~> 1.1`): each floor above is also a ceiling at the
+next major, so a new major release (breaking, or compromised) is never picked up by a consumer's `bundle update`;
+adopting it takes a release of this gem. Minor and patch releases still flow through, as they must for `NewCops: enable`.
+This gem's own `Gemfile.lock` is not committed, so its CI resolves the newest allowed versions on every run. Decision
+(SSEC-231): bounds without a Dependabot/Renovate config, since neither can bump a gemspec constraint without a lockfile
+and a major bump needs a human to review the new cops anyway. Revisit a bound when a new major of a dependency ships.
+
 ## House settings
 
 `rubocop.yml` enables the four plugins and sets: line length 120; class and module length 100; method length 5
