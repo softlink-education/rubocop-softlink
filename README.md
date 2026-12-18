@@ -107,7 +107,7 @@ silent (rejected) is the gap this closes.
 The warning comes from the cop, so it is once per RuboCop process, not once per run: under RuboCop's default
 parallel mode each worker process warns once per cop, so it can repeat. It is also not shown when results come
 from RuboCop's result cache (the cache key does not include lockfile presence), because cached files never invoke
-the cop. Where the warning must show, such as CI, run with `--cache false` (add `--parallel`-off, `-P`, for a
+the cop. Where the warning must show, such as CI, run with `--cache false` (add `-P`, serial mode, for a
 single warning per cop). To silence the warning, run RuboCop from the project root with the
 lockfile present, or disable the cop in `.rubocop.yml`.
 

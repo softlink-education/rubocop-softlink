@@ -18,7 +18,7 @@ module RuboCop
         @warned = []
 
         class << self
-          # Cop names already warned about in this process, so each is reported once per process however many files are linted.
+          # Cop names already warned about in this process, so each is reported once per process, however many files.
           attr_reader :warned
         end
 
