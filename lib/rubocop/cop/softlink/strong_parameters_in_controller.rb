@@ -16,6 +16,7 @@ module RuboCop
       # Writable attributes belong in the Pundit policy's `permitted_attributes`.
       #
       # This cop only runs in projects whose `Gemfile.lock` contains `pundit`.
+      # Without a `Gemfile.lock` it is skipped with a one-time warning on stderr (see `LockfileGated`).
       #
       # @example
       #   # bad
@@ -28,6 +29,8 @@ module RuboCop
       #   params.expect(:id)
       #   permitted_attributes(order)
       class StrongParametersInController < Base
+        include LockfileGated
+
         MSG = "Writable attributes belong in the Pundit policy's `permitted_attributes`, not in the controller."
         UNSAFE_MSG = "`%<method>s` bypasses strong parameters. " \
                      "Writable attributes belong in the Pundit policy's `permitted_attributes`."

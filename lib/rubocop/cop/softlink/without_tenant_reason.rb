@@ -18,6 +18,7 @@ module RuboCop
       # Active Record and are not flagged. A tenant set to something other than a literal `nil` is not flagged.
       #
       # This cop only runs in projects whose `Gemfile.lock` contains `acts_as_tenant`.
+      # Without a `Gemfile.lock` it is skipped with a one-time warning on stderr (see `LockfileGated`).
       #
       # @example
       #   # bad
@@ -33,6 +34,8 @@ module RuboCop
       #   # good
       #   ActsAsTenant.without_tenant { Account.count } # platform-wide report
       class WithoutTenantReason < Base
+        include LockfileGated
+
         MSG = "`%<call>s` needs a comment on the line above or at the end of the line " \
               "saying why tenant scoping is bypassed (at least %<min>d characters, not a placeholder)."
         DEFAULT_MIN_REASON_LENGTH = 10
