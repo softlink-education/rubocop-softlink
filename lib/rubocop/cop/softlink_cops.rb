@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "softlink/lockfile_gated"
 require_relative "softlink/restful_actions"
 require_relative "softlink/before_action_setter"
 require_relative "softlink/errors_add_literal"

@@ -91,6 +91,26 @@ when there is no `schema.rb`.
 
 The two gated cops use `requires_gem`, which reads the target project's `Gemfile.lock`, not this gem's.
 
+### When `Gemfile.lock` is missing
+
+`WithoutTenantReason` and `StrongParametersInController` only run when the target project's lockfile lists
+`acts_as_tenant` or `pundit`. RuboCop skips a gated cop silently when it finds no `Gemfile.lock` (or `gems.locked`)
+searching upwards from the config file, which would leave a project thinking it is protected when it is not
+(an untracked lockfile, a gem-less CI checkout, a monorepo subdirectory).
+
+Decision (SSEC-230): **warn, do not fail.** Each gated cop writes a warning to stderr, naming the cop and
+the gem that gates it, when no lockfile is found. The cop is still skipped and the exit status is unchanged, so
+results never change. A lockfile that exists but does not list the gem stays silent: that is a project that does not
+use the gem. Failing the run (rejected) would break lint on checkouts that legitimately have no lockfile; staying
+silent (rejected) is the gap this closes.
+
+The warning comes from the cop, so it is once per RuboCop process, not once per run: under RuboCop's default
+parallel mode each worker process warns once per cop, so it can repeat. It is also not shown when results come
+from RuboCop's result cache (the cache key does not include lockfile presence), because cached files never invoke
+the cop. Where the warning must show, such as CI, run with `--cache false` (add `-P`, serial mode, for a
+single warning per cop). To silence the warning, run RuboCop from the project root with the
+lockfile present, or disable the cop in `.rubocop.yml`.
+
 ## Development
 
 ```sh

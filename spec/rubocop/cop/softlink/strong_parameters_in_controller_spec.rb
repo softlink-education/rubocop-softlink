@@ -119,4 +119,43 @@ RSpec.describe RuboCop::Cop::Softlink::StrongParametersInController, :config do
       expect(paths).to eq(["app/controllers/orders_controller.rb"])
     end
   end
+
+  context "when there is no Gemfile.lock at all", :isolated_environment do
+    include RubocopRunner
+
+    before do
+      RuboCop::Cop::Softlink::LockfileGated.warned.clear
+      write_project("app/controllers/orders_controller.rb" => "x = 1\n", "app/models/order.rb" => "x = 1\n")
+    end
+
+    it "warns once on stderr that the cop was skipped" do
+      run_rubocop("Softlink/StrongParametersInController")
+
+      expect(rubocop_stderr.scan("rubocop-softlink: Softlink/StrongParametersInController was skipped").size).to eq(1)
+    end
+
+    it "names the gem that gates the cop" do
+      run_rubocop("Softlink/StrongParametersInController")
+
+      expect(rubocop_stderr).to include("lists `pundit`")
+    end
+
+    it "still reports no offences" do
+      expect(run_rubocop("Softlink/StrongParametersInController")).to be_empty
+    end
+
+    it "does not warn when the lockfile exists but lacks the gem" do
+      write_lockfile("rails")
+      run_rubocop("Softlink/StrongParametersInController")
+
+      expect(rubocop_stderr).not_to include("was skipped")
+    end
+
+    it "does not warn when the lockfile lists the gem" do
+      write_lockfile("pundit")
+      run_rubocop("Softlink/StrongParametersInController")
+
+      expect(rubocop_stderr).not_to include("was skipped")
+    end
+  end
 end
