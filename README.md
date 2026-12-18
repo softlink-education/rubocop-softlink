@@ -99,3 +99,11 @@ Releases are git tags; there is no gem push.
 1. Update `CHANGELOG.md` and `lib/rubocop/softlink/version.rb`.
 2. Merge to `main`, then `git tag v0.2.0 && git push origin v0.2.0`.
 3. Projects move to the new release by changing `tag:` in their `Gemfile` and running `bundle update rubocop-softlink`.
+
+### Release protections
+
+Release tags (`v*`) are protected by a GitHub tag ruleset: they cannot be moved, force-updated or
+deleted except by organisation admins. `main` requires a pull request with at least one approval and
+a code-owner review (`.github/CODEOWNERS`). Tags are protected, not signed. The exact settings and
+verification commands are in [docs/github-settings.md](docs/github-settings.md).
+
