@@ -99,3 +99,55 @@ Releases are git tags; there is no gem push.
 1. Update `CHANGELOG.md` and `lib/rubocop/softlink/version.rb`.
 2. Merge to `main`, then `git tag v0.2.0 && git push origin v0.2.0`.
 3. Projects move to the new release by changing `tag:` in their `Gemfile` and running `bundle update rubocop-softlink`.
+
+### Reserving the gem name on rubygems.org
+
+Decision (SSEC-233): reserve `rubocop-softlink` on rubygems.org with an empty placeholder release, so a namesake
+can never be registered by someone else. Status: **not yet reserved** (the API returned 404 on 2026-12-18); update
+this line once a human has published the placeholder. Real releases stay git tags; nothing real is ever pushed there.
+
+A human with a Softlink rubygems.org account (MFA required) does this once, outside this repo, so the in-repo
+gemspec keeps `allowed_push_host` pointing at `https://rubygems.invalid` and can never push:
+
+```sh
+mkdir /tmp/rubocop-softlink-placeholder && cd /tmp/rubocop-softlink-placeholder
+cat > rubocop-softlink.gemspec <<'GEMSPEC'
+Gem::Specification.new do |spec|
+  spec.name = "rubocop-softlink"
+  spec.version = "0.0.0"
+  spec.authors = ["Softlink Education"]
+  spec.summary = "Reserved. Install from github.com/softlink-education/rubocop-softlink."
+  spec.description = "Reserved, install from github: gem 'rubocop-softlink', github: 'softlink-education/rubocop-softlink'."
+  spec.homepage = "https://github.com/softlink-education/rubocop-softlink"
+  spec.license = "Nonstandard"
+  spec.files = []
+  spec.metadata["rubygems_mfa_required"] = "true"
+end
+GEMSPEC
+gem build rubocop-softlink.gemspec
+gem push rubocop-softlink-0.0.0.gem   # prompts for the MFA code
+```
+
+Afterwards, `curl -s -o /dev/null -w '%{http_code}' https://rubygems.org/api/v1/gems/rubocop-softlink.json` should
+print `200`. Use a shared organisation account with MFA, not a personal one, and do not yank the placeholder.
+
+### Consumers must pin the git source
+
+A placeholder only helps if no project can resolve the name from rubygems.org in the first place.
+
+- Always keep the `github:` source and a `tag:` on the gem line (see "Adopting it in a project"). A bare
+  `gem "rubocop-softlink"` resolves from the first source that has it, which would be rubygems.org.
+- Equivalent block form, which also scopes the source to this gem:
+
+  ```ruby
+  git "https://github.com/softlink-education/rubocop-softlink.git", tag: "v0.1.0" do
+    gem "rubocop-softlink", require: false
+  end
+  ```
+
+- Commit `Gemfile.lock`: it records the git remote and revision, so a changed source shows up in review.
+- In CI run `bundle config set --local frozen true` (or `BUNDLE_FROZEN=true`) so a Gemfile that drifts from the
+  lockfile fails instead of re-resolving.
+- Do not add a top-level `source "https://rubygems.org"` alternative for this gem, and avoid Bundler's
+  `BUNDLE_DISABLE_MULTISOURCE=false` style fallbacks; Bundler 2.x already refuses ambiguous multi-source
+  resolution unless a global `source` line allows several, so keep one global source plus the pinned `github:` gem.
