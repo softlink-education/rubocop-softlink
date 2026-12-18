@@ -148,6 +148,5 @@ A placeholder only helps if no project can resolve the name from rubygems.org in
 - Commit `Gemfile.lock`: it records the git remote and revision, so a changed source shows up in review.
 - In CI run `bundle config set --local frozen true` (or `BUNDLE_FROZEN=true`) so a Gemfile that drifts from the
   lockfile fails instead of re-resolving.
-- Do not add a top-level `source "https://rubygems.org"` alternative for this gem, and avoid Bundler's
-  `BUNDLE_DISABLE_MULTISOURCE=false` style fallbacks; Bundler 2.x already refuses ambiguous multi-source
-  resolution unless a global `source` line allows several, so keep one global source plus the pinned `github:` gem.
+- Keep exactly one global `source` line plus the pinned `github:` gem; do not add a second global `source`.
+  Bundler 2.x refuses ambiguous multi-source resolution unless several global sources are declared.
